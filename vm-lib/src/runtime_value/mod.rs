@@ -630,10 +630,10 @@ impl RuntimeValue {
 
     fn get_attribute_store(&self) -> Option<&object::ObjectBox> {
         match self {
-            RuntimeValue::Integer(bv) => Some(&bv.imp.as_ref().boxx),
-            RuntimeValue::String(bv) => Some(&bv.imp.as_ref().boxx),
-            RuntimeValue::Float(bv) => Some(&bv.imp.as_ref().boxx),
-            RuntimeValue::Boolean(bv) => Some(&bv.imp.as_ref().boxx),
+            RuntimeValue::Integer(_)
+            | RuntimeValue::String(_)
+            | RuntimeValue::Float(_)
+            | RuntimeValue::Boolean(_) => None,
             RuntimeValue::Object(obj) => Some(&obj.imp.as_ref().boxx),
             RuntimeValue::EnumValue(_) => None,
             RuntimeValue::CodeObject(_) => None,
@@ -648,6 +648,16 @@ impl RuntimeValue {
         }
     }
 
+    fn get_builtin_attribute_store_if_initialized(&self) -> Option<&object::ObjectBox> {
+        match self {
+            RuntimeValue::Integer(bv) => bv.get_boxx_if_initialized(),
+            RuntimeValue::String(bv) => bv.get_boxx_if_initialized(),
+            RuntimeValue::Float(bv) => bv.get_boxx_if_initialized(),
+            RuntimeValue::Boolean(bv) => bv.get_boxx_if_initialized(),
+            _ => None,
+        }
+    }
+
     pub fn write_attribute(
         &self,
         attrib_sym: Symbol,
@@ -658,6 +668,18 @@ impl RuntimeValue {
             && let Some(attr_name) = builtins.resolve_symbol(attrib_sym)
         {
             rm.store_named_value(attr_name, val);
+            Ok(())
+        } else if let Some(bv) = self.as_integer() {
+            bv.get_or_init_boxx().write(builtins, attrib_sym, val);
+            Ok(())
+        } else if let Some(bv) = self.as_string() {
+            bv.get_or_init_boxx().write(builtins, attrib_sym, val);
+            Ok(())
+        } else if let Some(bv) = self.as_float() {
+            bv.get_or_init_boxx().write(builtins, attrib_sym, val);
+            Ok(())
+        } else if let Some(bv) = self.as_boolean() {
+            bv.get_or_init_boxx().write(builtins, attrib_sym, val);
             Ok(())
         } else if let Some(ob) = self.get_attribute_store() {
             ob.write(builtins, attrib_sym, val);
@@ -742,7 +764,7 @@ impl RuntimeValue {
                     .read_slot(slot_id, sid)?;
                 val_or_bound_func!(val, self).ok()
             }
-            RuntimeValue::Integer(bv) => match bv.imp.as_ref().boxx.read_slot(slot_id, sid) {
+            RuntimeValue::Integer(bv) => match bv.get_boxx_if_initialized().and_then(|b| b.read_slot(slot_id, sid)) {
                 Some(val) => val_or_bound_func!(val, self).ok(),
                 None => {
                     let bt = builtins.get_builtin_type_by_id(BuiltinTypeId::Int);
@@ -750,7 +772,7 @@ impl RuntimeValue {
                         .and_then(|val| val_or_bound_func!(val, self).ok())
                 }
             },
-            RuntimeValue::String(bv) => match bv.imp.as_ref().boxx.read_slot(slot_id, sid) {
+            RuntimeValue::String(bv) => match bv.get_boxx_if_initialized().and_then(|b| b.read_slot(slot_id, sid)) {
                 Some(val) => val_or_bound_func!(val, self).ok(),
                 None => {
                     let bt = builtins.get_builtin_type_by_id(BuiltinTypeId::String);
@@ -758,7 +780,7 @@ impl RuntimeValue {
                         .and_then(|val| val_or_bound_func!(val, self).ok())
                 }
             },
-            RuntimeValue::Float(bv) => match bv.imp.as_ref().boxx.read_slot(slot_id, sid) {
+            RuntimeValue::Float(bv) => match bv.get_boxx_if_initialized().and_then(|b| b.read_slot(slot_id, sid)) {
                 Some(val) => val_or_bound_func!(val, self).ok(),
                 None => {
                     let bt = builtins.get_builtin_type_by_id(BuiltinTypeId::Float);
@@ -766,7 +788,7 @@ impl RuntimeValue {
                         .and_then(|val| val_or_bound_func!(val, self).ok())
                 }
             },
-            RuntimeValue::Boolean(bv) => match bv.imp.as_ref().boxx.read_slot(slot_id, sid) {
+            RuntimeValue::Boolean(bv) => match bv.get_boxx_if_initialized().and_then(|b| b.read_slot(slot_id, sid)) {
                 Some(val) => val_or_bound_func!(val, self).ok(),
                 None => {
                     let bt = builtins.get_builtin_type_by_id(BuiltinTypeId::Bool);
@@ -856,7 +878,9 @@ impl RuntimeValue {
                     .ok()
                     .map(|v| (v, val.1, val.2))
             }
-            RuntimeValue::Integer(bv) => match bv.imp.as_ref().boxx.resolve_to_slot(builtins, name)
+            RuntimeValue::Integer(bv) => match bv
+                .get_boxx_if_initialized()
+                .and_then(|b| b.resolve_to_slot(builtins, name))
             {
                 Some(val) => val_or_bound_func!(val.0, self)
                     .ok()
@@ -870,7 +894,10 @@ impl RuntimeValue {
                 }
             },
             RuntimeValue::String(bv) => {
-                match bv.imp.as_ref().boxx.resolve_to_slot(builtins, name) {
+                match bv
+                    .get_boxx_if_initialized()
+                    .and_then(|b| b.resolve_to_slot(builtins, name))
+                {
                     Some(val) => val_or_bound_func!(val.0, self)
                         .ok()
                         .map(|v| (v, val.1, val.2)),
@@ -883,7 +910,10 @@ impl RuntimeValue {
                     }
                 }
             }
-            RuntimeValue::Float(bv) => match bv.imp.as_ref().boxx.resolve_to_slot(builtins, name) {
+            RuntimeValue::Float(bv) => match bv
+                .get_boxx_if_initialized()
+                .and_then(|b| b.resolve_to_slot(builtins, name))
+            {
                 Some(val) => val_or_bound_func!(val.0, self)
                     .ok()
                     .map(|v| (v, val.1, val.2)),
@@ -895,7 +925,9 @@ impl RuntimeValue {
                         .map(|v| (v, val.1, val.2))
                 }
             },
-            RuntimeValue::Boolean(bv) => match bv.imp.as_ref().boxx.resolve_to_slot(builtins, name)
+            RuntimeValue::Boolean(bv) => match bv
+                .get_boxx_if_initialized()
+                .and_then(|b| b.resolve_to_slot(builtins, name))
             {
                 Some(val) => val_or_bound_func!(val.0, self)
                     .ok()
@@ -972,7 +1004,7 @@ impl RuntimeValue {
                 _ => Err(AttributeError::NoSuchAttribute),
             }
         } else if let Some(bt_id) = self.get_builtin_type_id() {
-            if let Some(attr_store) = self.get_attribute_store()
+            if let Some(attr_store) = self.get_builtin_attribute_store_if_initialized()
                 && let Some(val) = attr_store.read(builtins, attrib_sym)
             {
                 val_or_bound_func!(val, self)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-use std::rc::Rc;
+use std::{cell::OnceCell, rc::Rc};
 
 use haxby_opcodes::BuiltinTypeId;
 use rustc_data_structures::fx::FxHashSet;
@@ -14,7 +14,7 @@ where
 {
     pub(crate) val: T,
     id: BuiltinTypeId,
-    pub(crate) boxx: ObjectBox,
+    boxx: OnceCell<Rc<ObjectBox>>,
 }
 
 impl<T> BuiltinValueImpl<T>
@@ -22,7 +22,20 @@ where
     T: Clone,
 {
     fn list_attributes(&self, builtins: &VmGlobals) -> FxHashSet<Symbol> {
-        self.boxx.list_attributes(builtins)
+        match self.boxx.get() {
+            Some(boxx) => boxx.list_attributes(builtins),
+            None => FxHashSet::default(),
+        }
+    }
+
+    pub(crate) fn get_boxx_if_initialized(&self) -> Option<&ObjectBox> {
+        self.boxx.get().map(Rc::as_ref)
+    }
+
+    pub(crate) fn get_or_init_boxx(&self) -> &ObjectBox {
+        self.boxx
+            .get_or_init(|| Rc::new(ObjectBox::default()))
+            .as_ref()
     }
 }
 
@@ -105,5 +118,13 @@ where
 
     pub fn list_attributes(&self, builtins: &VmGlobals) -> FxHashSet<Symbol> {
         self.imp.list_attributes(builtins)
+    }
+
+    pub(crate) fn get_boxx_if_initialized(&self) -> Option<&ObjectBox> {
+        self.imp.get_boxx_if_initialized()
+    }
+
+    pub(crate) fn get_or_init_boxx(&self) -> &ObjectBox {
+        self.imp.get_or_init_boxx()
     }
 }
