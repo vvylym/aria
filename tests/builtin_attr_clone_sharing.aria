@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+func main() {
+    val i = 7;
+    val alias = i;
+    i.custom = "shared";
+    assert alias.custom == "shared";
+
+    val s = "abc";
+    val s_alias = s;
+    s.custom = "string-shared";
+    assert s_alias.custom == "string-shared";
+}
