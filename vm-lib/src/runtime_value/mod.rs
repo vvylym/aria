@@ -764,7 +764,10 @@ impl RuntimeValue {
                     .read_slot(slot_id, sid)?;
                 val_or_bound_func!(val, self).ok()
             }
-            RuntimeValue::Integer(bv) => match bv.get_boxx_if_initialized().and_then(|b| b.read_slot(slot_id, sid)) {
+            RuntimeValue::Integer(bv) => match bv
+                .get_boxx_if_initialized()
+                .and_then(|b| b.read_slot(slot_id, sid))
+            {
                 Some(val) => val_or_bound_func!(val, self).ok(),
                 None => {
                     let bt = builtins.get_builtin_type_by_id(BuiltinTypeId::Int);
@@ -772,7 +775,10 @@ impl RuntimeValue {
                         .and_then(|val| val_or_bound_func!(val, self).ok())
                 }
             },
-            RuntimeValue::String(bv) => match bv.get_boxx_if_initialized().and_then(|b| b.read_slot(slot_id, sid)) {
+            RuntimeValue::String(bv) => match bv
+                .get_boxx_if_initialized()
+                .and_then(|b| b.read_slot(slot_id, sid))
+            {
                 Some(val) => val_or_bound_func!(val, self).ok(),
                 None => {
                     let bt = builtins.get_builtin_type_by_id(BuiltinTypeId::String);
@@ -780,7 +786,10 @@ impl RuntimeValue {
                         .and_then(|val| val_or_bound_func!(val, self).ok())
                 }
             },
-            RuntimeValue::Float(bv) => match bv.get_boxx_if_initialized().and_then(|b| b.read_slot(slot_id, sid)) {
+            RuntimeValue::Float(bv) => match bv
+                .get_boxx_if_initialized()
+                .and_then(|b| b.read_slot(slot_id, sid))
+            {
                 Some(val) => val_or_bound_func!(val, self).ok(),
                 None => {
                     let bt = builtins.get_builtin_type_by_id(BuiltinTypeId::Float);
@@ -788,7 +797,10 @@ impl RuntimeValue {
                         .and_then(|val| val_or_bound_func!(val, self).ok())
                 }
             },
-            RuntimeValue::Boolean(bv) => match bv.get_boxx_if_initialized().and_then(|b| b.read_slot(slot_id, sid)) {
+            RuntimeValue::Boolean(bv) => match bv
+                .get_boxx_if_initialized()
+                .and_then(|b| b.read_slot(slot_id, sid))
+            {
                 Some(val) => val_or_bound_func!(val, self).ok(),
                 None => {
                     let bt = builtins.get_builtin_type_by_id(BuiltinTypeId::Bool);
