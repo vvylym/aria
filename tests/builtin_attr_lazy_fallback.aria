@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+func main() {
+    val i = 42;
+    assert i.hash() == 42.hash();
+    assert hasattr(i, "hash");
+    assert !hasattr(i, "custom");
+
+    val f = 3.14f;
+    assert hasattr(f, "hash");
+    assert !hasattr(f, "custom");
+
+    val s = "abc";
+    assert s.len() == 3;
+    assert hasattr(s, "hash");
+    assert !hasattr(s, "custom");
+
+    val b = true;
+    assert hasattr(b, "hash");
+    assert !hasattr(b, "custom");
+}
